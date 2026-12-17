@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMS Scam Checker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #f4f7fb; color: #1b2a41; line-height: 1.55; }
+  header { background: #fff; border-bottom: 1px solid #e3e9f2; padding: 16px 24px; font-weight: 700; font-size: 18px; color: #0b5cff; }
+  .crumbs { max-width: 760px; margin: 14px auto 0; padding: 0 20px; font-size: 13px; color: #6b7a90; }
+  .hero { text-align: center; padding: 28px 20px 10px; }
+  .hero .badge { font-size: 46px; }
+  .hero h1 { font-size: 32px; margin: 6px 0; }
+  .hero p { color: #51617a; max-width: 520px; margin: 0 auto; }
+  .tool { max-width: 640px; margin: 24px auto; background: #fff; border: 1px solid #e3e9f2; border-radius: 16px; padding: 28px; box-shadow: 0 8px 30px rgba(20,40,90,.07); }
+  .warn { background: #fff7e0; border: 1px solid #f5d77a; color: #7a5a00; padding: 10px 14px; border-radius: 10px; font-size: 14px; margin-bottom: 20px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  .field { position: relative; }
+  input[type=text], textarea { width: 100%; padding: 12px 14px; border: 1px solid #c9d4e5; border-radius: 10px; font: inherit; color: inherit; outline: none; background: #fbfcfe; }
+  input[type=text]:focus, textarea:focus { border-color: #0b5cff; background: #fff; }
+  textarea { height: 140px; resize: vertical; }
+  .count { text-align: right; font-size: 12px; color: #8a97ab; margin-top: 3px; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; font-size: 14px; color: #51617a; }
+  .consent input { margin-top: 4px; }
+  .consent a { color: #0b5cff; cursor: pointer; text-decoration: underline; }
+  button.primary { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #0b5cff; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  button.primary:hover:not(:disabled) { background: #0847c4; }
+  button.primary:disabled { background: #b5c3dc; cursor: not-allowed; }
+  .samples { margin-top: 12px; font-size: 13px; color: #6b7a90; }
+  .samples span { display: inline-block; margin: 4px 6px 0 0; padding: 4px 12px; border: 1px solid #c9d4e5; border-radius: 20px; cursor: pointer; background: #fff; }
+  .samples span:hover { border-color: #0b5cff; color: #0b5cff; }
+
+  #result { display: none; margin-top: 24px; border-radius: 14px; padding: 22px; }
+  #result.spam { background: #fff0f0; border: 1px solid #f4a3a3; }
+  #result.ham { background: #eefaf1; border: 1px solid #9ad7ad; }
+  #result.err { background: #fff7e0; border: 1px solid #f5d77a; }
+  .rhead { display: flex; align-items: center; gap: 14px; }
+  .ricon { font-size: 38px; }
+  .rtitle { font-size: 22px; font-weight: 700; }
+  .spam .rtitle { color: #c62828; } .ham .rtitle { color: #1b7f3b; }
+  .rsub { font-size: 14px; color: #51617a; }
+  .meter { height: 8px; background: rgba(0,0,0,.08); border-radius: 6px; margin: 16px 0 4px; overflow: hidden; }
+  .meter div { height: 100%; width: 0; transition: width .6s; }
+  .spam .meter div { background: #e53935; } .ham .meter div { background: #2e9e57; }
+  .flags { margin: 14px 0 0 18px; font-size: 14px; }
+  .flags li { margin: 3px 0; }
+  .advice { margin-top: 14px; font-size: 14px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,.08); }
+  .rate { margin-top: 16px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .rate button { border: 1px solid #c9d4e5; background: #fff; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 18px; }
+  .rate button:hover { border-color: #0b5cff; }
+
+  section.steps { max-width: 900px; margin: 50px auto 0; padding: 0 20px; text-align: center; }
+  section.steps h2, .faq h2 { font-size: 24px; margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+  .step { background: #fff; border: 1px solid #e3e9f2; border-radius: 14px; padding: 22px; }
+  .num { width: 36px; height: 36px; border-radius: 50%; background: #0b5cff; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 10px; }
+  .step h3 { font-size: 17px; margin-bottom: 6px; }
+  .step p { font-size: 14px; color: #51617a; }
+
+  .faq { max-width: 700px; margin: 50px auto; padding: 0 20px; }
+  details { background: #fff; border: 1px solid #e3e9f2; border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p, details ul { margin-top: 10px; font-size: 14px; color: #51617a; }
+  details ul { margin-left: 18px; }
+
+  #privacy { display: none; max-width: 640px; margin: 0 auto 30px; padding: 0 20px; font-size: 13px; color: #51617a; }
+  footer { text-align: center; padding: 26px; font-size: 13px; color: #8a97ab; border-top: 1px solid #e3e9f2; background: #fff; }
+</style>
+</head>
+<body>
+<header>🛡️ SMS Scam Checker</header>
+<div class="crumbs">Home › Free tools › Text Message Checker</div>
+
+<div class="hero">
+  <div class="badge">💬</div>
+  <h1>Text Message Checker</h1>
+  <p>Check for scam text messages with our free AI-powered tool.</p>
+</div>
+
+<div class="tool">
+  <div class="warn">⚠️ Message copy/paste ya type karo, lekin message ka link kabhi mat kholna.</div>
+
+  <label for="sender">Sender (number ya naam)</label>
+  <div class="field">
+    <input type="text" id="sender" maxlength="256" placeholder="e.g. +92 300 1234567 ya EASYPAISA">
+    <div class="count"><span id="c1">0</span>/256</div>
+  </div>
+
+  <label for="msg">Message</label>
+  <div class="field">
+    <textarea id="msg" maxlength="2048" placeholder="Suspicious message yahan paste karo..."></textarea>
+    <div class="count"><span id="c2">0</span>/2048</div>
+  </div>
+
+  <div class="consent">
+    <input type="checkbox" id="ok">
+    <span>Maine <a id="plink">privacy policy</a> padh li hai aur accept karta/karti hoon.</span>
+  </div>
+
+  <button class="primary" id="go" disabled>Check if it's safe</button>
+
+  <div class="samples">Try karo:
+    <span data-s="EASYPAISA" data-m="URGENT! Your account is blocked. Verify now: http://easypaisa-verify.xyz or lose your money today">Scam example</span>
+    <span data-s="+44 7700 900123" data-m="You won a free prize! Call 09061701461 now to claim your cash">Prize example</span>
+    <span data-s="Ammi" data-m="Bhai kal class kis time hai?">Normal example</span>
+  </div>
+
+  <div id="result">
+    <div class="rhead">
+      <div class="ricon" id="ricon"></div>
+      <div>
+        <div class="rtitle" id="rtitle"></div>
+        <div class="rsub" id="rsub"></div>
+      </div>
+    </div>
+    <div class="meter"><div id="rbar"></div></div>
+    <div class="rsub" id="rconf"></div>
+    <ul class="flags" id="flags"></ul>
+    <div class="advice" id="advice"></div>
+    <div class="rate" id="rate">Result kaisa laga?
+      <button data-r="up">👍</button><button data-r="down">👎</button>
+    </div>
+  </div>
+</div>
+
+<div id="privacy">
+  <strong>Privacy:</strong> Ye ek demo project hai. Message sirf prediction ke liye server ko bheja jata hai, kahin save nahi hota.
+</div>
+
+<section class="steps">
+  <h2>Ye tool kaise kaam karta hai?</h2>
+  <div class="grid">
+    <div class="step"><div class="num">1</div><h3>Sender info daalo</h3><p>Sender ka number ya naam aur shak wala message paste karo.</p></div>
+    <div class="step"><div class="num">2</div><h3>AI check karta hai</h3><p>Machine learning model batata hai message safe hai ya scam.</p></div>
+    <div class="step"><div class="num">3</div><h3>Result rate karo</h3><p>Batao result sahi tha ya nahi, taake tool behtar ho.</p></div>
+  </div>
+</section>
+
+<section class="faq">
+  <h2>Aksar pooche jane wale sawal</h2>
+  <details><summary>Scam SMS ki pehchan kaise karein?</summary>
+    <ul>
+      <li>Jaldi karne ka dabao: "abhi", "urgent", "account block"</li>
+      <li>Unknown link ya shortened link</li>
+      <li>Inaam, lottery ya free cash ka lalach</li>
+      <li>Bank/EasyPaisa/JazzCash ke naam se PIN ya OTP maangna</li>
+      <li>Spelling ki ghaltiyan aur ajeeb characters</li>
+    </ul>
+  </details>
+  <details><summary>Smishing kya hota hai?</summary>
+    <p>Smishing matlab SMS ke zariye phishing: scammer message bhejta hai taake aap link kholein ya apni personal/bank details de dein.</p>
+  </details>
+  <details><summary>Scam SMS ho to kya karein?</summary>
+    <p>Link mat kholo, kisi ko OTP/PIN mat batao, sender ko block karo aur message apne mobile operator ya relevant authority ko report karo.</p>
+  </details>
+  <details><summary>Kya ye tool 100% sahi hai?</summary>
+    <p>Nahi. Ye ek AI model hai jo mostly English SMS data pe train hua hai, to ghalti kar sakta hai. Shak ho to official source se khud confirm karo.</p>
+  </details>
+</section>
+
+<footer>Naive Bayes + TF-IDF · FastAPI · Docker · Made by Ken</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const sender = $("sender"), msg = $("msg"), ok = $("ok"), go = $("go");
+
+  sender.oninput = () => $("c1").textContent = sender.value.length;
+  msg.oninput = () => { $("c2").textContent = msg.value.length; refresh(); };
+  ok.onchange = refresh;
+  function refresh() { go.disabled = !(ok.checked && msg.value.trim()); }
+
+  $("plink").onclick = () => {
+    const p = $("privacy");
+    p.style.display = p.style.display === "block" ? "none" : "block";
+  };
+
+  document.querySelectorAll(".samples span").forEach(s => s.onclick = () => {
+    sender.value = s.dataset.s; msg.value = s.dataset.m;
+    sender.oninput(); msg.oninput();
+  });
+
+  function redFlags(text) {
+    const f = [];
+    if (/https?:\/\/|www\.|\b[\w-]+\.(xyz|top|click|info|link|cc|tk)\b/i.test(text)) f.push("Message me link hai");
+    if (/urgent|immediately|now|today|blocked|suspend|expire|jaldi|abhi/i.test(text)) f.push("Jaldi karne ka dabao (urgency)");
+    if (/\b\d{9,}\b/.test(text.replace(/[\s-]/g, ""))) f.push("Lamba phone number diya hua hai");
+    if (/win|won|prize|free|cash|reward|lottery|inaam/i.test(text)) f.push("Inaam ya free cheez ka lalach");
+    if (/otp|pin|password|cnic|verify|account/i.test(text)) f.push("Personal ya account details se related baat");
+    return f;
+  }
+
+  go.onclick = async () => {
+    const text = msg.value.trim();
+    go.disabled = true; go.textContent = "Checking...";
+    const r = $("result");
+    try {
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      if (!res.ok) throw new Error();
+      const d = await res.json();
+      const spam = d.label === "spam";
+      const pct = Math.round(d.confidence * 100);
+      const flags = redFlags(text + " " + sender.value);
+
+      r.className = spam ? "spam" : "ham";
+      r.style.display = "block";
+      $("ricon").textContent = spam ? "🚨" : "✅";
+      $("rtitle").textContent = spam ? "Ye scam ho sakta hai" : "Ye safe lagta hai";
+      $("rsub").textContent = spam ? "Is message pe bharosa mat karo." : "Koi bada khatra nazar nahi aaya.";
+      $("rbar").style.width = pct + "%";
+      $("rconf").textContent = "AI confidence: " + pct + "%";
+      $("flags").innerHTML = flags.length
+        ? "<strong style='margin-left:-18px;display:block'>Red flags:</strong>" + flags.map(x => "<li>" + x + "</li>").join("")
+        : "";
+      $("advice").textContent = spam
+        ? "Link mat kholo, koi OTP/PIN mat do, sender ko block karo aur report karo."
+        : "Phir bhi shak ho to link kholne se pehle official website ya number se confirm karo.";
+      $("rate").innerHTML = 'Result kaisa laga? <button data-r="up">👍</button><button data-r="down">👎</button>';
+      $("rate").querySelectorAll("button").forEach(b => b.onclick = () => $("rate").textContent = "Shukriya feedback ke liye! 🙏");
+    } catch (e) {
+      r.className = "err"; r.style.display = "block";
+      $("ricon").textContent = "⚠️";
+      $("rtitle").textContent = "Server se connect nahi hua";
+      $("rsub").textContent = "Check karo uvicorn chal raha hai ya nahi.";
+      $("rbar").style.width = "0"; $("rconf").textContent = "";
+      $("flags").innerHTML = ""; $("advice").textContent = ""; $("rate").textContent = "";
+    }
+    go.textContent = "Check if it's safe"; refresh();
+  };
+</script>
+</body>
+</html>
